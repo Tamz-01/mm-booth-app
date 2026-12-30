@@ -17,15 +17,13 @@ Booths enter stock received and the daily closing on a phone, in Lao. Tam sees a
 2. Paste all of `supabase/01-schema.sql` and press **Run**.
 3. Paste all of `private data/02-private-data.sql` (outside this folder) and press **Run**.
 
-## 2. Set your own password (once)
+## 2. Choose your own password (once, or when you forget it)
 
-In the SQL Editor, type this with your own password (10 characters or more) and press **Run**. Do the same again if you forget it.
+1. In the SQL Editor, run `select mm.new_setup_code();` and copy the code it shows.
+2. Open `https://tamz-01.github.io/mm-booth-app/admin.html#setup=CODE`, with your code in place of `CODE`.
+3. Type a password of 10 characters or more and press **Use this password**.
 
-```sql
-select mm.set_admin_password('your own password here');
-```
-
-Afterwards delete the text from the editor so that it is not kept there.
+The link works once and only for 24 hours. Do not send it to anybody.
 
 ## 3. Connect the page to the database (once)
 

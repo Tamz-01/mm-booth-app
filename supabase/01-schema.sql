@@ -284,6 +284,38 @@ $$ begin
   return 'Saved. You can now sign in on admin.html.';
 end $$;
 
+-- One-time link for choosing Tam's password on admin.html#setup=<code>.
+-- Make a new code in the SQL Editor:  select mm.new_setup_code();
+create table if not exists mm.setup (
+  code_hash  text primary key,
+  expires    timestamptz not null
+);
+alter table mm.setup enable row level security;
+
+create or replace function mm.new_setup_code() returns text
+language plpgsql set search_path = '' as
+$$
+declare c text := encode(extensions.gen_random_bytes(16), 'hex');
+begin
+  delete from mm.setup;                       -- only the newest link works
+  insert into mm.setup values (mm.token_hash(c), now() + interval '24 hours');
+  return c;
+end $$;
+
+create or replace function public.mm_setup_password(p_code text, p_password text) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform 1 from mm.setup where code_hash = mm.token_hash(p_code) and expires > now() for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'setup_used'); end if;
+  if length(coalesce(p_password, '')) < 10 then
+    return jsonb_build_object('ok', false, 'error', 'short');
+  end if;
+  perform mm.set_admin_password(p_password);
+  delete from mm.setup;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- ---------------------------------------------------------------- booth functions
 
 create or replace function public.mm_booth_state(p_token text) returns jsonb

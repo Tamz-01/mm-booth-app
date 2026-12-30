@@ -18,7 +18,8 @@ const table = (head, rows, foot) => h('div.scroll', null, h('table', null,
 
 const ERR = { signin: 'Please sign in again.', conflict: 'Someone sent a newer version. The page has been refreshed: check and try again.',
   incomplete: 'Something is missing or not allowed.', place: 'This movement does not fit this place. Receive and Damaged are for the main store; Issue and Return are for booths.',
-  wrong_pin: 'Wrong password.', no_pin: 'No password has been set yet. See README, step 2.' };
+  wrong_pin: 'Wrong password.', no_pin: 'No password has been set yet. See README, step 2.',
+  short: 'Use at least 10 characters.', setup_used: 'This link was already used or is too old. Ask for a new one, or sign in.' };
 
 function toast(text) {
   document.querySelector('.toast')?.remove();
@@ -66,6 +67,40 @@ function login(msg) {
       err.hidden = false;
     } }, h('label.f', { for: 'pw' }, 'Password', pw), err, h('button.big', null, 'Sign in'))));
 }
+
+// One-time page for choosing the password: admin.html#setup=<code>
+function setup(code) {
+  const pw = h('input', { id: 'pw', type: 'text', autocomplete: 'new-password', autocapitalize: 'off', spellcheck: 'false', maxlength: 72, oninput: () => count() });
+  const info = h('p.note.warn', { role: 'status' }), err = h('p.note.bad', { hidden: true, role: 'alert' });
+  const btn = h('button.big', null, 'Use this password');
+  const count = () => {
+    const n = pw.value.length;
+    info.className = n >= 10 ? 'note ok' : 'note warn';
+    info.textContent = n >= 10 ? `\u2713 ${n} characters. Good.` : `${n} of 10 characters. ${10 - n} more needed.`;
+    btn.disabled = n < 10;
+  };
+  app.replaceChildren(h('header.top', null, h('div.badge.mm', null, 'MM'), h('h1', null, 'Choose your password')),
+    h('main', null, h('form.card', { onsubmit: async e => {
+      e.preventDefault();
+      if (pw.value.length < 10) return;
+      btn.disabled = true; err.hidden = true;
+      try {
+        const r = await rpc('mm_setup_password', { p_code: code, p_password: pw.value });
+        if (r.ok) {
+          history.replaceState(null, '', location.pathname);
+          const s = await rpc('mm_login', { p_place: 'STORE', p_pin: pw.value });
+          if (!s.ok) return login('Your password is saved. Please sign in with it.');
+          token = s.token; store.set('admin', token); tab = 'booths';
+          await load(); return toast('Password saved. You are signed in.');
+        }
+        err.textContent = ERR[r.error] || r.error;
+      } catch { err.textContent = 'No connection. If you already pressed the button once, reload this page and try to sign in.'; }
+      err.hidden = false; btn.disabled = false;
+    } }, h('label.f', { for: 'pw' }, 'New password (10 characters or more)', pw), info,
+    h('p.soft', null, 'Write it down before you press the button. You can see what you type, so check nobody is looking.'), err, btn)));
+  count(); pw.focus();
+}
+const setupCode = () => /^#setup=([0-9a-f]{32})$/.exec(location.hash)?.[1];
 
 function render() {
   if (!token) return login();
@@ -354,5 +389,6 @@ function exportXlsx() {
 }
 
 const VIEWS = { overview, sales: salesView, store: storeView, moves: movesView, closings: closingsView, items: itemsView, booths: boothsView, history: historyView };
-render();
-if (token) load();
+addEventListener('hashchange', () => { if (setupCode()) setup(setupCode()); });
+if (setupCode()) setup(setupCode());
+else { render(); if (token) load(); }
