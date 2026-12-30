@@ -94,7 +94,7 @@ function setup(code) {
           await load(); return toast('Password saved. You are signed in.');
         }
         err.textContent = ERR[r.error] || r.error;
-      } catch { err.textContent = 'No connection. If you already pressed the button once, reload this page and try to sign in.'; }
+      } catch (x) { err.textContent = x.retry ? 'No connection. Please try again.' : 'The app has a fault and could not save the password. Please tell Claude.'; }
       err.hidden = false; btn.disabled = false;
     } }, h('label.f', { for: 'pw' }, 'New password (10 characters or more)', pw), info,
     h('p.soft', null, 'Write it down before you press the button. You can see what you type, so check nobody is looking.'), err, btn)));

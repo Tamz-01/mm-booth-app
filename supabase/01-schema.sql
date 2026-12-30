@@ -297,7 +297,7 @@ language plpgsql set search_path = '' as
 $$
 declare c text := encode(extensions.gen_random_bytes(16), 'hex');
 begin
-  delete from mm.setup;                       -- only the newest link works
+  delete from mm.setup where code_hash is not null;   -- only the newest link works
   insert into mm.setup values (mm.token_hash(c), now() + interval '24 hours');
   return c;
 end $$;
@@ -312,7 +312,8 @@ begin
     return jsonb_build_object('ok', false, 'error', 'short');
   end if;
   perform mm.set_admin_password(p_password);
-  delete from mm.setup;
+  -- Supabase refuses a DELETE without WHERE when it comes from the web page
+  delete from mm.setup where code_hash is not null;
   return jsonb_build_object('ok', true);
 end $$;
 
