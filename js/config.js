@@ -3,5 +3,5 @@
 // "service_role" key, a PIN or a password in this file.
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 
-export const DB_URL = local ? location.origin : 'PASTE_PROJECT_URL';
-export const DB_KEY = local ? 'local-test' : 'PASTE_PUBLISHABLE_KEY';
+export const DB_URL = local ? location.origin : 'https://wfyamefoeptsbbxslvod.supabase.co';
+export const DB_KEY = local ? 'local-test' : 'sb_publishable_y2ztDLcanxFIT-5gZIxuyA_kIkodxpp';
