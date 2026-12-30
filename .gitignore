@@ -1,0 +1,11 @@
+# Private files must never reach GitHub. They belong in the "private data" folder next to this one.
+*.xlsx
+*.xls
+*.csv
+*.jpg
+*.jpeg
+*.pdf
+*private*
+*Brief*
+.env*
+node_modules/
